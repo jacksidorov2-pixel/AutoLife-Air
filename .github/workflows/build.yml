@@ -61,14 +61,24 @@ jobs:
           test -x "$manager"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
+          api=37
           if [[ ! -f "$sdk/platforms/android-37/android.jar" ]]; then
-            "$manager" --sdk_root="$sdk" --channel=3 'platforms;android-37'
+            if ! "$manager" --sdk_root="$sdk" --channel=3 'platforms;android-37'; then
+              echo "::warning::API 37 SDK unavailable; building compatibility debug APK with API 36."
+            fi
           fi
-          test -f "$sdk/platforms/android-37/android.jar"
+          if [[ ! -f "$sdk/platforms/android-37/android.jar" ]]; then
+            api=36
+            if [[ ! -f "$sdk/platforms/android-36/android.jar" ]]; then
+              "$manager" --sdk_root="$sdk" 'platforms;android-36'
+            fi
+          fi
+          test -f "$sdk/platforms/android-$api/android.jar"
+          echo "AUTOLIFE_SDK=$api" >> "$GITHUB_ENV"
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build debug APK
         working-directory: android
-        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
+        run: bash gradlew --no-daemon -Pautolife.sdk="$AUTOLIFE_SDK" :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,6 +87,6 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: AutoLife-Air-debug
+          name: AutoLife-Air-debug-api-${{ env.AUTOLIFE_SDK }}
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

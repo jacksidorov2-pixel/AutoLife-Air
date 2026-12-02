@@ -207,7 +207,7 @@ class MainActivity : Activity() {
             AppLog.i("ACCESS_LOCAL_NETWORK: API ${Build.VERSION.SDK_INT}, разрешения нет, локальная сеть открыта")
             return
         }
-        requestPermissions(arrayOf(android.Manifest.permission.ACCESS_LOCAL_NETWORK), REQ_LOCAL_NETWORK)
+        requestPermissions(arrayOf("android.permission.ACCESS_LOCAL_NETWORK"), REQ_LOCAL_NETWORK)
     }
 
     // --- навигация ---

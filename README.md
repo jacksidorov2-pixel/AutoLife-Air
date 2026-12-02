@@ -19,7 +19,7 @@ cd android
 bash gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-JDK 17, Android SDK Platform 37, wrapper из upstream. Не добавляйте секретные ключи в Git.
+JDK 17, Android SDK Platform 37, wrapper из upstream. Если SDK 37 недоступен, CI может собрать отдельно маркированный debug-артефакт с API 36 (`-Pautolife.sdk=36`); это не подтверждает совместимость с Android 17. Минимальный API остаётся 29. Не добавляйте секретные ключи в Git.
 
 ## Подключение
 

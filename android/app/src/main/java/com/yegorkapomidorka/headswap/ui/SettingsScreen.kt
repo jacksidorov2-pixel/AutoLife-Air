@@ -590,7 +590,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         }
         // без BLUETOOTH_CONNECT (31+) система не доставляет ACL выбранной машины: триггер молчит
         val warn = when {
-            !CarPairing.available(c) -> c.getString(R.string.wl_car_unavailable)
+            !CarPairing.available(c) -> c.getString(R.string.air_manual_only)
             car.isSet && !carBtGranted() -> c.getString(R.string.wl_car_no_permission)
             else -> ""
         }
@@ -697,7 +697,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private fun onWirelessStart() {
         wlNoPermission?.visibility = View.GONE
         val ask = ArrayList<String>()
-        if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") ask += Manifest.permission.ACCESS_LOCAL_NETWORK
+        if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") ask += "android.permission.ACCESS_LOCAL_NETWORK"
         if (!carBtGranted()) ask += Manifest.permission.BLUETOOTH_CONNECT
         // ветка A: вход в Wi-Fi Direct-группу ГУ; без него беспровод стартует, но только веткой B
         val p2p = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.NEARBY_WIFI_DEVICES else Manifest.permission.ACCESS_FINE_LOCATION
@@ -744,7 +744,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         if (Build.VERSION.SDK_INT >= 37 && NetProbe.localNetworkGranted(ctx) != "granted") {
             wlAwaitingPermission = true
             wlAwaitingDongle = true
-            host.requestPermissions(arrayOf(Manifest.permission.ACCESS_LOCAL_NETWORK), REQ_LOCAL_NETWORK)
+            host.requestPermissions(arrayOf("android.permission.ACCESS_LOCAL_NETWORK"), REQ_LOCAL_NETWORK)
             return
         }
         startDongle()

@@ -181,8 +181,8 @@ class PhoneActivationBlock(
         if (Build.VERSION.SDK_INT >= 33 && c.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             add(Manifest.permission.POST_NOTIFICATIONS)
         // Android 17: без разрешения mDNS-поиск портов режется молча, сам loopback к adbd его не требует
-        if (Build.VERSION.SDK_INT >= 37 && c.checkSelfPermission(Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED)
-            add(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        if (Build.VERSION.SDK_INT >= 37 && c.checkSelfPermission("android.permission.ACCESS_LOCAL_NETWORK") != PackageManager.PERMISSION_GRANTED)
+            add("android.permission.ACCESS_LOCAL_NETWORK")
     }
 
     /** Кнопки шага онбординга: те же действия, что у кнопок блока. */

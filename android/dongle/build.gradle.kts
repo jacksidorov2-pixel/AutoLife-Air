@@ -12,7 +12,7 @@ val releaseProps = Properties().apply {
 
 android {
     namespace = "com.yegorkapomidorka.headswap.dongle"
-    compileSdk = 37
+    compileSdk = providers.gradleProperty("autolife.sdk").orElse("37").get().toInt()
 
     defaultConfig {
         applicationId = "com.yegorkapomidorka.headswap.dongle"
