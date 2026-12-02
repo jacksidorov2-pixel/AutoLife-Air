@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'android/**'
-      - 'scripts/import-upstream.sh'
+      - 'tools/logdiag_rules.json'
       - '.github/workflows/build.yml'
 permissions:
   contents: read
@@ -13,44 +13,18 @@ concurrency:
   group: autolife-air-build
   cancel-in-progress: false
 jobs:
-  import:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    outputs:
-      source_sha: ${{ steps.source.outputs.sha }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Materialize pinned GPL source
-        id: source
-        shell: bash
-        run: |
-          if [[ ! -f .upstream-imported ]]; then
-            bash scripts/import-upstream.sh
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add -A
-            git commit -m "Import pinned Headswap source with AutoLife Air overlay"
-            git push origin HEAD:main
-          fi
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
   build:
-    needs: import
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ needs.import.outputs.source_sha }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install SDK from hosted runner
+      - name: Install Android SDK 37.0
         shell: bash
         run: |
           sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
@@ -61,24 +35,14 @@ jobs:
           test -x "$manager"
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
-          api=37
-          if [[ ! -f "$sdk/platforms/android-37/android.jar" ]]; then
-            if ! "$manager" --sdk_root="$sdk" --channel=3 'platforms;android-37'; then
-              echo "::warning::API 37 SDK unavailable; building compatibility debug APK with API 36."
-            fi
+          if [[ ! -f "$sdk/platforms/android-37.0/android.jar" ]]; then
+            "$manager" --sdk_root="$sdk" 'platforms;android-37.0'
           fi
-          if [[ ! -f "$sdk/platforms/android-37/android.jar" ]]; then
-            api=36
-            if [[ ! -f "$sdk/platforms/android-36/android.jar" ]]; then
-              "$manager" --sdk_root="$sdk" 'platforms;android-36'
-            fi
-          fi
-          test -f "$sdk/platforms/android-$api/android.jar"
-          echo "AUTOLIFE_SDK=$api" >> "$GITHUB_ENV"
+          test -f "$sdk/platforms/android-37.0/android.jar"
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and build debug APK
         working-directory: android
-        run: bash gradlew --no-daemon -Pautolife.sdk="$AUTOLIFE_SDK" :app:testDebugUnitTest :app:assembleDebug
+        run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -87,6 +51,6 @@ jobs:
           if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
-          name: AutoLife-Air-debug-api-${{ env.AUTOLIFE_SDK }}
+          name: AutoLife-Air-debug
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error

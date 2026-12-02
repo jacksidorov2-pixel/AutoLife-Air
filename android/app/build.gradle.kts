@@ -13,12 +13,14 @@ val releaseProps = Properties().apply {
 
 android {
     namespace = "com.yegorkapomidorka.headswap"
-    compileSdk = providers.gradleProperty("autolife.sdk").orElse("37").get().toInt()
+    compileSdk {
+        version = release(37) { minorApiLevel = 0 }
+    }
 
     defaultConfig {
         applicationId = "com.autolife.air"
         minSdk = 29
-        targetSdk = providers.gradleProperty("autolife.sdk").orElse("37").get().toInt()
+        targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
         // «По воздуху» (беспровод): с 2.0.0 включён во всех сборках; выключить для проверки: gradlew assembleRelease -Pwlbeta=false
