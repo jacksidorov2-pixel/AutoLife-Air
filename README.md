@@ -19,7 +19,7 @@ cd android
 bash gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
-JDK 17, Android SDK Platform 37.0 (`platforms;android-37.0`), Gradle wrapper из upstream. API 36 не подходит для зависимости Kadb 2.1.5. Минимальный API остаётся 29. Не добавляйте секретные ключи в Git.
+JDK 17, Android SDK Platform 37.0 (`platforms;android-37.0`), Gradle wrapper из upstream. API 36 не подходит для зависимости Kadb 2.1.5. Минимальный API остаётся 29. Не добавляйте секретные ключи в Git. В CI создаются изолированные самоподписанные RSA-сертификаты только для JVM-тестов (TLS/loopback); они не попадают в APK и не предназначены для реального Android Auto. Для локальных тестов можно указать `AUTOLIFE_TEST_AA_CERTS` на отдельный каталог с `aa/{jvc,hur}/{cert,key}.pem`.
 
 ## Подключение
 

@@ -266,13 +266,16 @@ class AaServerCheckTest {
 
     private val creds by lazy { AapCerts.load(TestAssets.opener, "jvc") }
 
-    private fun probe(port: Int) = AaSessionProbe(
-        loadCreds = { creds }, sd = { AapSdOptions() }, log = { l, _ -> logs.add(l) },
+    private fun probe(port: Int, credentials: AapCredentials) = AaSessionProbe(
+        loadCreds = { credentials }, sd = { AapSdOptions() }, log = { l, _ -> logs.add(l) },
         port = port, holdMs = 300,
     )
 
     @Test
     fun realProbeAgainstFakePhoneClosesWithByeBye() {
+        // Проверяем оба набора до запуска потоков: Assume не должен попасть в probeOnce.
+        val credentials = creds
+        AapCerts.load(TestAssets.opener, "hur")
         val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         server.use {
             lateinit var phone: AapSessionTest.Phone
@@ -282,7 +285,7 @@ class AaServerCheckTest {
                 accepted.countDown()
                 phone.start()
             }.start()
-            val r = probe(server.localPort).probeOnce()
+            val r = probe(server.localPort, credentials).probeOnce()
             assertEquals(logs.joinToString("\n"), ProbeResult.ALIVE, r)
             assertTrue(accepted.await(5, TimeUnit.SECONDS))
             phone.join(10_000)
@@ -299,14 +302,16 @@ class AaServerCheckTest {
 
     @Test
     fun realProbeOnClosedPortIsRefusedWithDetail() {
+        val credentials = creds
         val port = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
-        val p = probe(port)
+        val p = probe(port, credentials)
         assertEquals(logs.joinToString("\n"), ProbeResult.REFUSED, p.probeOnce())
         assertTrue(p.lastDetail, p.lastDetail.startsWith("ConnectException"))
     }
 
     @Test
     fun realProbeOnServerThatClosesAtOnceIsErrorNotDown() {
+        val credentials = creds
         val server = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         server.use {
             Thread {
@@ -315,7 +320,7 @@ class AaServerCheckTest {
                 } catch (_: IOException) {
                 }
             }.start()
-            assertEquals(logs.joinToString("\n"), ProbeResult.ERROR, probe(server.localPort).probeOnce())
+            assertEquals(logs.joinToString("\n"), ProbeResult.ERROR, probe(server.localPort, credentials).probeOnce())
         }
     }
 }

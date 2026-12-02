@@ -9,14 +9,22 @@ import java.io.FileInputStream
 import java.io.InputStream
 
 /**
- * Сертификаты берутся из app/src/main/assets (рабочий каталог unit-тестов - app/).
- * В публичном клоне ключей AA нет: тест, который их открывает, пропускается (Assume).
+ * CI использует отдельные самоподписанные RSA-сертификаты для локального TLS/loopback.
+ * AUTOLIFE_TEST_AA_CERTS указывает на корень тестовых assets (с каталогом aa/).
+ * Без переменной сохраняется проверка реальных локальных assets, если они доступны.
+ * Тестовые ключи не копируются в APK.
  */
 object TestAssets {
     val opener: (String) -> InputStream = { path ->
-        val f = listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
-        Assume.assumeTrue("AA certs missing, see README", f != null)
-        FileInputStream(f!!)
+        val testRoot = System.getenv("AUTOLIFE_TEST_AA_CERTS")
+        if (testRoot != null) {
+            // Ошибка конфигурации CI должна падать, а не превращаться в пропущенный тест.
+            FileInputStream(File(testRoot, path))
+        } else {
+            val f = listOf(File("src/main/assets/$path"), File("app/src/main/assets/$path")).firstOrNull { it.isFile }
+            Assume.assumeTrue("AA certs missing, see README", f != null)
+            FileInputStream(f!!)
+        }
     }
 }
 

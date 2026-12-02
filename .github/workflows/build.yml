@@ -40,6 +40,18 @@ jobs:
           fi
           test -f "$sdk/platforms/android-37.0/android.jar"
       - uses: gradle/actions/setup-gradle@v4
+      - name: Generate isolated AA loopback certificates
+        shell: bash
+        run: |
+          test_root="$RUNNER_TEMP/autolife-test-assets"
+          umask 077
+          for profile in jvc hur; do
+            dir="$test_root/aa/$profile"
+            mkdir -p "$dir"
+            openssl genrsa -traditional -out "$dir/key.pem" 2048
+            openssl req -new -x509 -sha256 -days 7 -key "$dir/key.pem" -out "$dir/cert.pem" -subj "/CN=AutoLife-Air TEST $profile"
+          done
+          echo "AUTOLIFE_TEST_AA_CERTS=$test_root" >> "$GITHUB_ENV"
       - name: Test and build debug APK
         working-directory: android
         run: bash gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
@@ -49,6 +61,18 @@ jobs:
           name: unit-tests
           path: android/app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
+      - name: Verify test credentials are not packaged
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          apks = list(Path("android/app/build/outputs/apk/debug").glob("*.apk"))
+          assert apks, "No debug APK"
+          for apk in apks:
+              with ZipFile(apk) as archive:
+                  assert not any(n.startswith("assets/aa/") and n.endswith(("/cert.pem", "/key.pem")) for n in archive.namelist()), "AA credentials unexpectedly packaged in public CI APK"
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: AutoLife-Air-debug
