@@ -68,6 +68,7 @@ class Inputs(
     val refusedFresh: Boolean = false,
     /** Идёт автопроба сервера ГУ (короткая сессия AA, ~1 с). */
     val serverChecking: Boolean = false,
+    val diagnosticOnly: Boolean = false,
 )
 
 object HomeLogic {
@@ -95,6 +96,18 @@ object HomeLogic {
         // кабель есть, мост пробует подключиться, а сервер, который раньше работал, не отвечает на настоящие попытки
         val serverDown = i.bridgeRunning && i.serverWorked && (i.refusedForMs >= REFUSED_DOWN_MS || i.versionHangs >= HANGS_DOWN)
         return when {
+            i.diagnosticOnly && i.bridgeRunning && i.wireless -> state(
+                Phase.WAITING, Tone.WARN, HeroIcon.CAR_WIFI, UiText.res(R.string.air_diagnostic_title),
+                UiText.res(R.string.home_err_no_cert),
+                listOf(
+                    StageState.ERR to UiText.res(R.string.home_stage_no_cert),
+                    if (i.protocolKnown) StageState.DONE to CARLIFE_WIFI else StageState.ACTIVE to UiText.res(R.string.home_stage_handshake),
+                    StageState.PEND to NONE, StageState.ACTIVE to UiText.res(R.string.air_diagnostic_video),
+                    StageState.PEND to NONE,
+                ),
+                logLink = true,
+                notifTitle = UiText.res(R.string.air_diagnostic_title), notifText = UiText.res(R.string.home_err_no_cert),
+            )
             i.setupError != null && !i.bridgeRunning -> state(
                 Phase.ERROR, Tone.ERR, HeroIcon.ALERT, UiText.res(R.string.home_title_no_bridge), i.setupError,
                 listOf(
@@ -315,6 +328,7 @@ object HeadswapStatus {
             protocolKnown = CarLifeState.protocol != "-",
             serverRunning = AaServerCheck.autoRunning,
             serverChecking = AaServerCheck.autoBusy,
+            diagnosticOnly = AaState.diagnosticOnly,
             ended = ended,
             graceLeftS = left,
             graceTotalS = graceTotalS,

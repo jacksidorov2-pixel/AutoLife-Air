@@ -1,1 +1,14 @@
-<resources><string name="air_select_first">Select the paired Mazda first, then connect again.</string><string name="air_mazda_title">Mazda CX-5 2026 · Wireless</string><string name="air_intro">Bluetooth + Wi-Fi Direct. No cable or hotspot.</string><string name="air_connect">Connect wirelessly</string><string name="air_guide">Pair Mazda in Bluetooth settings, enable Wi-Fi, select the paired car and connect wirelessly. Open wireless CarLife on the head unit.</string><string name="air_permission">Allow Bluetooth, Wi-Fi Direct and local network permissions.</string><string name="air_bt_state">Bluetooth / Wi-Fi Direct: %1$s</string><string name="air_stop">Disconnect</string><string name="air_pair_first">Pair Mazda in Android Bluetooth settings first.</string><string name="air_manual_only">Automatic launch is unavailable on this phone. Select the paired car and connect manually.</string></resources>
+<resources><string name="air_select_first">Select the paired Mazda first, then connect again.</string><string name="air_mazda_title">Mazda CX-5 2026 · Wireless</string><string name="air_intro">Bluetooth + Wi-Fi Direct. No cable or hotspot.</string><string name="air_connect">Connect wirelessly</string><string name="air_guide">Pair Mazda in Bluetooth settings, enable Wi-Fi, select the paired car and connect wirelessly. Open wireless CarLife on the head unit.</string><string name="air_permission">Allow Bluetooth, Wi-Fi Direct and local network permissions.</string><string name="air_bt_state">Bluetooth / Wi-Fi Direct: %1$s</string><string name="air_stop">Disconnect</string><string name="air_pair_first">Pair Mazda in Android Bluetooth settings first.</string><string name="air_manual_only">Automatic launch is unavailable on this phone. Select the paired car and connect manually.</string>
+    <string name="air_cert_import">Import HU credentials</string>
+    <string name="air_cert_note">Select a profile and import a ZIP containing only cert.pem and key.pem at its root. Use credentials you are authorized to use. The pair stays on this phone; Android Auto must independently accept it. Reconnect after import or removal.</string>
+    <string name="air_cert_local">Imported on this phone</string>
+    <string name="air_cert_bundled">Built-in credential pair</string>
+    <string name="air_cert_missing">No credentials for this profile</string>
+    <string name="air_cert_remove">Remove imported credentials</string>
+    <string name="air_cert_confirm_remove">Remove the imported pair from this phone? The change applies on the next connection.</string>
+    <string name="air_cert_imported">Credential pair imported and matched. Disconnect and reconnect to test Android Auto.</string>
+    <string name="air_cert_failed">Import failed. Use a ZIP with a matching, currently valid RSA cert.pem and key.pem.</string>
+    <string name="air_diagnostic_title">Mazda connected · display test</string>
+    <string name="air_diagnostic_video">Test image (not Android Auto)</string>
+    <string name="air_diagnostic_banner">Wi-Fi CarLife test · Import HU credentials on phone for Android Auto</string>
+</resources>

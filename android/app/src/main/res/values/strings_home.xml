@@ -13,7 +13,7 @@
     <string name="home_title_checking">Checking the head unit server</string>
 
     <!-- Home screen: hero subtitles -->
-    <string name="home_err_no_cert">No head unit certificate in the app build.</string>
+    <string name="home_err_no_cert">No HU credentials. Import your authorized pair in Head unit settings.</string>
     <string name="home_sub_start_chain">Turn it on once: after that the server keeps running in the background, and you do not need to unlock the phone to connect.</string>
     <string name="home_sub_reconnecting">USB disconnected. The Android Auto session waits up to %1$d s.</string>
     <string name="home_sub_ok">Android Auto is on the car screen. You can put the phone away.</string>

@@ -23,6 +23,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.provider.Settings
 import com.yegorkapomidorka.headswap.aa.AaBridgeCore
+import com.yegorkapomidorka.headswap.aa.AaLifecycle
 import com.yegorkapomidorka.headswap.aa.AaShadowNav
 import com.yegorkapomidorka.headswap.aa.DesktopNavHints
 import com.yegorkapomidorka.headswap.carapp.CarAppHost
@@ -1043,7 +1044,8 @@ class BridgeService : Service() {
             AppLog.i("BRIDGE: видео-режим/DPI сменился (DPI ${h.core.densityOverride} -> $wantDensity, 0 = авто), применится после перезапуска сервера ГУ")
         }
         if (h == null || h.isDead) {
-            h = createHost(aaPrefs, chosenGeometry, wantMode, wantDensity, previous = h)
+            h = createHost(aaPrefs, chosenGeometry, wantMode, wantDensity, previous = h,
+                allowDiagnostic = aaPrefs.mazdaAir && transport.caps === TransportCaps.TCP6)
             host = h
             if (h == null) {
                 // нет сертификата head unit или мост не собрался: причина уже в AaState.setupError, USB-сессию не открываем
@@ -1082,7 +1084,10 @@ class BridgeService : Service() {
         stopRequested = false
 
         val sref = arrayOfNulls<CarLifeSession>(1)
-        val s = CarLifeSession(transport, cfg, h.core, PhoneThermal(this), PhoneCalls(this, aaPrefs.callsToHu), onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
+        val displayOnly = AaState.diagnosticOnly
+        val sessionCfg = if (displayOnly) SessionConfig(screenOn, false, aaPrefs.fpsSetting, metaMusic = false, metaNavi = false) else cfg
+        val calls = if (displayOnly) CallStateSource.NONE else PhoneCalls(this, aaPrefs.callsToHu)
+        val s = CarLifeSession(transport, sessionCfg, h.core, PhoneThermal(this), calls, onHuSize = { w, hh -> aaPrefs.saveHuSize(w, hh) }) { reason -> main.post { onSessionClosed(sref[0]!!, reason) } }
         sref[0] = s
         session = s
         s.start()
@@ -1214,6 +1219,7 @@ class BridgeService : Service() {
             AaState.setupError = null
             AaState.reset()
             AaState.cert = getString(R.string.desk_cert_na)
+            AaState.diagnosticOnly = false
             AaState.status = "рабочий стол: подключение"
             val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
             val core = recoveredCore ?: AaBridgeCore(
@@ -1381,19 +1387,26 @@ class BridgeService : Service() {
         AppLog.i("видео: time пакета в ${if (CarLifeSession.VIDEO_TIME_MS) "мс" else "секундах"}")
     }
 
-    private fun createHost(aaPrefs: AaPrefs, chosen: VideoGeometry, mode: VideoGeometry, densityOverride: Int, previous: BridgeHost?): BridgeHost? {
+    private fun createHost(aaPrefs: AaPrefs, chosen: VideoGeometry, mode: VideoGeometry, densityOverride: Int, previous: BridgeHost?, allowDiagnostic: Boolean): BridgeHost? {
         return try {
             AaShadowNav.stop()      // ПРОБНИК: одноразовый сервер 5277 нужен самому мосту AA
-            val loaded = AaCreds.load(this, aaPrefs.certSet)
-            AaState.setupError = null
+            val loaded = try {
+                AaCreds.load(this, aaPrefs.certSet)
+            } catch (e: AaCertsMissingException) {
+                if (!allowDiagnostic) throw e
+                null
+            }
+            val displayOnly = loaded == null
+            AaState.diagnosticOnly = displayOnly
+            AaState.setupError = if (displayOnly) AaCreds.MISSING_TEXT else null
             AaState.reset()
-            AaState.cert = loaded.creds.certSet + if (loaded.error != null) " (ОТКАТ с ${loaded.requested})" else ""
-            AaState.status = "мост: старт"
+            AaState.cert = if (loaded == null) "-" else loaded.creds.certSet + if (loaded.error != null) " (ОТКАТ с ${loaded.requested})" else ""
+            AaState.status = if (displayOnly) "Mazda: display-only diagnostic" else "мост: старт"
             val log = { line: String, ui: Boolean -> AppLog.i(line, ui) }
             val core = AaBridgeCore(
                 log,
                 clockUs = { SystemClock.elapsedRealtimeNanos() / 1_000 },
-                connectingText = getString(R.string.aa_ph_connecting),
+                connectingText = getString(if (displayOnly) R.string.air_diagnostic_banner else R.string.aa_ph_connecting),
                 waitingText = getString(R.string.aa_ph_wait_frame),
                 disconnectedText = getString(R.string.aa_ph_lost),
                 startServerText = getString(R.string.aa_ph_start_server),
@@ -1401,7 +1414,7 @@ class BridgeService : Service() {
             core.micModeProvider = { aaPrefs.micMode }
             val audio = getSystemService(AudioManager::class.java)
             core.phoneCallProvider = {
-                when (audio?.mode) {
+                if (displayOnly) PhoneCall.IDLE else when (audio?.mode) {
                     AudioManager.MODE_RINGTONE -> PhoneCall.RINGING
                     AudioManager.MODE_IN_CALL -> PhoneCall.ACTIVE
                     else -> PhoneCall.IDLE                  // IN_COMMUNICATION не берём: так же выглядит голос ассистента
@@ -1414,8 +1427,8 @@ class BridgeService : Service() {
             core.navChannelProvider = { aaPrefs.navChannel }
             core.touchDecimationProvider = { aaPrefs.touchDecimation }
             core.dupDownFilterProvider = { aaPrefs.dupDownFilter }
-            core.phoneMic = PhoneMicCapture(applicationContext)
-            core.usbAudioEnabled = aaPrefs.usbAudio
+            if (!displayOnly) core.phoneMic = PhoneMicCapture(applicationContext)
+            core.usbAudioEnabled = !displayOnly && aaPrefs.usbAudio
             EqLive.settings = aaPrefs.eq
             core.transcodeEnabled = aaPrefs.transcode
             core.refDecoderFactory = { sink -> RefDecoder(sink) { AppLog.i(it, false) } }
@@ -1428,17 +1441,24 @@ class BridgeService : Service() {
             core.expectFeatureConfig = true
             if (chosen != mode) AppLog.i("BRIDGE видео-режим ${chosen.label} недоступен без перекодирования, использую ${mode.label}")
             // аудио-синки (MEDIA/SPEECH) объявляются в момент запроса телефона, когда уже известно решение по звуку
-            val conn = AaConnector(
+            // Missing credentials must not launch Android Auto or close the established Mazda transport.
+            // Only a passive CarLife status image is sent; no AA socket or projected phone content.
+            val conn: AaLifecycle = if (loaded != null) AaConnector(
                 core, loaded.creds, log,
                 options = { AapOptions(sdProvider = { mode.sdOptions(fullAudio = core.audioViaUsb, densityOverride = densityOverride, carMake = aaPrefs.carMake, marginsAtBottom = bottom) }) },
-            )
-            AppLog.i("BRIDGE звук по USB: ${if (aaPrefs.usbAudio) "включён (решение по FEATURE_CONFIG ГУ)" else "выключен в UI"}")
-            AppLog.i("BRIDGE: AA cert=${loaded.creds.certSet}, grace=${BridgeHost.GRACE_MS} мс")
+            ) else object : AaLifecycle {
+                override fun start() { AppLog.i("Mazda: display-only diagnostic; AA not started") }
+                override fun stop(onDone: () -> Unit) = onDone()
+            }
+            AppLog.i("BRIDGE: AA cert=${loaded?.creds?.certSet ?: "missing"}, displayOnly=$displayOnly")
             val ref = arrayOfNulls<BridgeHost>(1)
             val h = BridgeHost(core, conn, scheduler, log, previous = previous, onTornDown = {
                 main.post {
                     core.dispose()      // режим AA ядро не переиспользует: новый хост = новое ядро
-                    if (host === ref[0]) host = null
+                    if (host === ref[0]) {
+                        host = null
+                        AaState.diagnosticOnly = false
+                    }
                     AppLog.i("BRIDGE: AA закрыта полностью")
                     if (session == null && host == null && !linkWaiting && !wifiBMode && !usbToAirPending && dongle == null) finish()
                 }
@@ -1447,11 +1467,13 @@ class BridgeService : Service() {
             h
         } catch (e: AaCertsMissingException) {
             AppLog.e("BRIDGE не стартовал: нет сертификата head unit", e)
+            AaState.diagnosticOnly = false
             AaState.setupError = e.message
             AaState.status = "ошибка: нет сертификата"
             null
         } catch (e: Throwable) {
             AppLog.e("BRIDGE не стартовал (сертификаты AA)", e)
+            AaState.diagnosticOnly = false
             AaState.setupError = getString(R.string.svc_bridge_failed, "${e.javaClass.simpleName}: ${e.message}")
             AaState.status = "ошибка: мост не стартовал"
             null
@@ -1524,7 +1546,7 @@ class BridgeService : Service() {
             if ((!wifiBMode && !usbToAirPending && dongle == null) || stopRequested) finish()
         } else {
             // обрыв USB: CarLife закрыт, AA держим graceMs (или закрываем сразу, если Стоп)
-            h.onUsbSessionClosed(immediate = stopRequested)
+            h.onUsbSessionClosed(immediate = stopRequested || AaState.diagnosticOnly)
             if (sessionMode == BridgeMode.DESKTOP && !stopRequested && s.transportKind == TransportCaps.USB_AOA.kind) {
                 // часть прошивок обновляет accessoryList чуть позже сообщения об ошибке чтения
                 for (delay in longArrayOf(250, 1000)) main.postDelayed({
@@ -1565,6 +1587,7 @@ class BridgeService : Service() {
         if (desktopUsed) cancelDesktopRecovery()
         stopCarNet(CarNetEvent.STOP, "finish")
         CarLifeState.running = false
+        AaState.diagnosticOnly = false
         releaseSessionWakeLocks()
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()

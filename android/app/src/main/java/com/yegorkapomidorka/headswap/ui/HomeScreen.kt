@@ -66,7 +66,7 @@ class HomeScreen(host: MainActivity) : Screen(host) {
                 addView(c.icon(R.drawable.ic_logo, 22, c.clr(R.color.onpri)), FrameLayout.LayoutParams(c.dp(22), c.dp(22), Gravity.CENTER))
             }
             addView(chip, lp(c.dp(32), c.dp(32)))
-            addView(c.text("Headswap", 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
+            addView(c.text(c.getString(R.string.app_name), 22f, 600).apply { letterSpacing = -0.01f }, lp(WRAP, WRAP).margins(c, 10))
             addView(modeChip, lp(WRAP, WRAP).margins(c, 8))
             addView(View(c), lp(0, 1, 1f))
             addView(c.iconButton(R.drawable.ic_settings, c.clr(R.color.on2), c.getString(R.string.home_settings)).apply {
@@ -215,6 +215,14 @@ class HomeScreen(host: MainActivity) : Screen(host) {
         renderStages(st.stages)
 
         footer.removeAllViews()
+        if (st.sub == UiText.res(R.string.home_err_no_cert)) {
+            footer.addView(c.primaryButton(c.getString(R.string.air_cert_import)).apply {
+                setOnClickListener { host.showSettingsSection(SettingsSection.HEADUNIT) }
+            })
+            if (CarLifeState.running) footer.addView(c.outlineButton(c.getString(R.string.air_stop)).apply {
+                setOnClickListener { Actions.stopBridge(c) }
+            })
+        }
         // сервер ГУ включает пользователь сам: и первый запуск, и после обрыва кнопка ведёт в настройки Android Auto
         if (st.primary != null) {
             footer.addView(c.primaryButton(c.getString(R.string.action_open_aa), R.drawable.ic_open).apply { setOnClickListener { Actions.startServerFromUi(c) } })

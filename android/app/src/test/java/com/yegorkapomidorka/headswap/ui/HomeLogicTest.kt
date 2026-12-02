@@ -21,9 +21,10 @@ class HomeLogicTest {
         worked: Boolean = false,
         refusedFresh: Boolean = false,
         checking: Boolean = false,
+        diagnosticOnly: Boolean = false,
     ) = Inputs(
         running, status, protocol, serverRunning, ended, graceLeft, 8, usbAudio, setupError, wireless = wireless,
-        refusedForMs = refusedMs, versionHangs = hangs, serverWorked = worked, refusedFresh = refusedFresh, serverChecking = checking,
+        refusedForMs = refusedMs, versionHangs = hangs, serverWorked = worked, refusedFresh = refusedFresh, serverChecking = checking, diagnosticOnly = diagnosticOnly,
     )
 
     @Test
@@ -38,6 +39,18 @@ class HomeLogicTest {
         assertEquals(Phase.OFF, HomeLogic.compute(inp(checking = true, serverRunning = false)).phase)
         // мост важнее пробы
         assertEquals(Phase.WAITING, HomeLogic.compute(inp(checking = true, running = true, status = "мост: жду кабель")).phase)
+    }
+
+    @Test
+    fun mazdaDisplayDiagnosticNeverClaimsAndroidAutoConnected() {
+        val s = HomeLogic.compute(inp(running = true, wireless = true, protocol = true, diagnosticOnly = true,
+            setupError = UiText.res(R.string.home_err_no_cert)))
+        assertEquals(Phase.WAITING, s.phase)
+        assertEquals(UiText.res(R.string.air_diagnostic_title), s.title)
+        assertEquals(StageState.ERR, s.stages[0].second.first)
+        assertEquals(StageState.PEND, s.stages[2].second.first)
+        assertEquals(StageState.ACTIVE, s.stages[3].second.first)
+        assertNull(s.primary)
     }
 
     @Test

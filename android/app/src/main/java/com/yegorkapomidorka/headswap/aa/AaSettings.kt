@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.yegorkapomidorka.headswap.AppLog
 import java.io.FileNotFoundException
-import java.io.InputStream
 import java.util.concurrent.atomic.AtomicLong
 
 /** Настройки AA-режима (отдельный файл prefs). */
@@ -290,6 +289,8 @@ object AaState {
 
     /** Ошибка настройки, из-за которой мост не стартует (например, нет сертификата head unit); null = всё в порядке. */
     @Volatile var setupError: String? = null
+    /** Mazda wireless display-only test: no Android Auto TLS session. */
+    @Volatile var diagnosticOnly: Boolean = false
 
     /** Отказы сервера ГУ при настоящих подключениях моста: источник состояния «Сервер ГУ не отвечает» на главном экране. */
     val serverFailures = ServerFailures()
@@ -312,11 +313,11 @@ class AaCertsMissingException(message: String) : Exception(message)
 
 /** Загрузка сертификатов из assets с откатом на второй набор и крупным логом отката. */
 object AaCreds {
-    const val MISSING_TEXT = "Нет сертификата head unit: положите cert.pem и key.pem в app/src/main/assets/aa/jvc/ (см. README)"
+    const val MISSING_TEXT = "Нет сертификата head unit. Импортируйте свою пару в настройках головного устройства."
 
     /** @throws AaCertsMissingException если файлов сертификата нет ни в одном наборе */
     fun load(ctx: Context, preferred: String): AapCerts.Loaded {
-        val opener: (String) -> InputStream = { ctx.assets.open(it) }
+        val opener = AaImportedCerts.opener(ctx)
         val loaded = try {
             AapCerts.loadWithFallback(opener, preferred)
         } catch (e: FileNotFoundException) {
@@ -327,7 +328,7 @@ object AaCreds {
             AppLog.i("AA !!!!!! ${loaded.error}", true)
             AppLog.i("AA !!!!!! ОТКАТ НА СЕРТИФИКАТ '${loaded.creds.certSet}' (запрошен '$preferred') !!!!!!", true)
         } else {
-            AppLog.i("AA сертификат '${loaded.creds.certSet}' загружен: ${loaded.creds.chain[0].subjectX500Principal}", true)
+            AppLog.i("AA сертификат '${loaded.creds.certSet}' загружен", true)
         }
         return loaded
     }
@@ -342,7 +343,7 @@ object AaCreds {
 
     /** Самопроверка без сети: in-memory TLS-handshake обоими наборами, результат в лог. */
     fun selfTest(ctx: Context) {
-        val opener: (String) -> InputStream = { ctx.assets.open(it) }
+        val opener = AaImportedCerts.opener(ctx)
         val parts = ArrayList<String>()
         for (set in AapCerts.SETS) {
             try {

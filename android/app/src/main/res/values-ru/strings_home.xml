@@ -13,7 +13,7 @@
     <string name="home_title_checking">Проверяю сервер ГУ</string>
 
     <!-- Главный экран: подзаголовки -->
-    <string name="home_err_no_cert">Нет сертификата head unit: положите cert.pem и key.pem в app/src/main/assets/aa/jvc/ (см. README)</string>
+    <string name="home_err_no_cert">Нет сертификата ГУ. Импортируйте свою пару в настройках головного устройства.</string>
     <string name="home_sub_start_chain">Включите один раз: дальше сервер работает в фоне, и для подключения телефон можно не разблокировать.</string>
     <string name="home_sub_reconnecting">USB отключился. Сессия Android Auto ждёт до %1$d с.</string>
     <string name="home_sub_ok">Android Auto на экране машины. Телефон можно убрать.</string>

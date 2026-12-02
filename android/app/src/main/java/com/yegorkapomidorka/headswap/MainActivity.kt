@@ -17,6 +17,9 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.Toast
 import com.yegorkapomidorka.headswap.aa.AaCreds
+import com.yegorkapomidorka.headswap.aa.AaImportedCerts
+import com.yegorkapomidorka.headswap.aa.AaState
+import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.AaProbe
 import com.yegorkapomidorka.headswap.aa.BridgeMode
@@ -184,6 +187,33 @@ class MainActivity : Activity() {
             CarPairing.onResult(this, resultCode, data)
             current()?.onActivityResultDone()
         }
+        if (requestCode == REQ_CERT_JVC || requestCode == REQ_CERT_HUR) {
+            val uri = data?.data
+            if (resultCode != RESULT_OK || uri == null) return
+            val profile = if (requestCode == REQ_CERT_JVC) "jvc" else "hur"
+            val app = applicationContext
+            val done = getString(R.string.air_cert_imported)
+            val failed = getString(R.string.air_cert_failed)
+            Thread({
+                val ok = try {
+                    val input = app.contentResolver.openInputStream(uri) ?: throw java.io.IOException()
+                    input.use { AaImportedCerts.install(app, profile, it) }
+                    AaPrefs(app).certSet = profile
+                    if (AaState.setupError == AaCreds.MISSING_TEXT) AaState.setupError = null
+                    AaServerCheck.forgetAuto()
+                    true
+                } catch (_: Exception) {
+                    false // Do not log filenames, content, certificate subject or key material.
+                }
+                handler.post {
+                    if (!isDestroyed) {
+                        current()?.onActivityResultDone()
+                        Toast.makeText(this, if (ok) done else failed, Toast.LENGTH_LONG).show()
+                    }
+                }
+            }, "autolife-cert-import").start()
+            return
+        }
         if (requestCode == REQ_WALLPAPER) {
             val uri = data?.data
             if (resultCode != RESULT_OK || uri == null) return
@@ -198,6 +228,15 @@ class MainActivity : Activity() {
                     Toast.makeText(app, if (ok) done else failed, Toast.LENGTH_SHORT).show()
                 }
             }, "headswap-wallpaper").start()
+        }
+    }
+
+    fun pickAaCredentials(profile: String) {
+        val code = if (profile == "jvc") REQ_CERT_JVC else REQ_CERT_HUR
+        try {
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), code)
+        } catch (_: Exception) {
+            Toast.makeText(this, R.string.air_cert_failed, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -379,6 +418,8 @@ class MainActivity : Activity() {
         private const val REQ_PHONE_STATE = 40      // 38 - диалог CDM (CarPairing), 39 - BLUETOOTH_CONNECT
 
         /** adb shell am start -n com.yegorkapomidorka.headswap/.MainActivity --es cmd aa_selftest */
+        private const val REQ_CERT_JVC = 4401
+        private const val REQ_CERT_HUR = 4402
         private const val REQ_WALLPAPER = 43        // 42 - PhoneActivationBlock
         const val EXTRA_CMD = "cmd"
         /** Команды, которые приложение шлёт себе само (LauncherActions); остальные - только debug/smoke. */

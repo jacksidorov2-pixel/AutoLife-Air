@@ -34,6 +34,8 @@ import com.yegorkapomidorka.headswap.BuildConfig
 import com.yegorkapomidorka.headswap.CarLifeState
 import com.yegorkapomidorka.headswap.MainActivity
 import com.yegorkapomidorka.headswap.R
+import com.yegorkapomidorka.headswap.aa.AaImportedCerts
+import com.yegorkapomidorka.headswap.aa.AaServerCheck
 import com.yegorkapomidorka.headswap.aa.AaDensity
 import com.yegorkapomidorka.headswap.aa.AaPrefs
 import com.yegorkapomidorka.headswap.aa.BridgeMode
@@ -418,6 +420,8 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
     private var densityAuto: TextView? = null
     private var fpsNote: TextView? = null
     private var certSeg: Segmented? = null
+    private var certStatus: TextView? = null
+    private var certRemove: View? = null
     private var micNote: TextView? = null
     private val eqPresetBtns = ArrayList<Pair<TextView, EqPreset>>()
     private val eqBars = ArrayList<SeekBar>()
@@ -472,6 +476,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
 
     override fun onShow() {
         if (section == SettingsSection.MODE) refreshMode()      // активацию могли выполнить, пока экран был закрыт
+        if (section == SettingsSection.HEADUNIT) refreshCertImport()
         if (section == SettingsSection.VIDEO) refreshVideoMode()      // своё разрешение могли поменять в разделе для разработчиков
         refreshMic()
         refreshEq()
@@ -513,7 +518,10 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         refreshWireless()
     }
 
-    override fun onActivityResultDone() = refreshWireless()
+    override fun onActivityResultDone() {
+        refreshWireless()
+        refreshCertImport()
+    }
 
     /** Беспровод (бета): пояснение, старт, выбор машины для автостарта по Bluetooth, отчёт. */
     private fun wirelessCard(): View {
@@ -1643,12 +1651,51 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
             aa.certSet = sets[it]
             certSeg?.setSelected(it)
+            refreshCertImport()
         }
         certSeg = seg
         seg.setSelected(sets.indexOf(aa.certSet))
         card.addView(seg.view, lp(MATCH, WRAP))
-        card.addView(c.text(c.getString(R.string.set_cert_hint), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
+        card.addView(c.text(c.getString(R.string.air_cert_note), 14f, 400, c.clr(R.color.on2)).apply { pad(c, 6, 0, 6, 0) })
+        certStatus = c.text("", 15f, 500).also { card.addView(it, lp(MATCH, WRAP)) }
+        card.addView(c.primaryButton(c.getString(R.string.air_cert_import), heightDp = 56).apply {
+            setOnClickListener { host.pickAaCredentials(aa.certSet) }
+        }, lp(MATCH, c.dp(56)))
+        certRemove = c.outlineButton(c.getString(R.string.air_cert_remove), heightDp = 52).apply {
+            setOnClickListener {
+                val profile = aa.certSet
+                AlertDialog.Builder(c)
+                    .setMessage(R.string.air_cert_confirm_remove)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        AaImportedCerts.remove(c, profile)
+                        AaServerCheck.forgetAuto()
+                        refreshCertImport()
+                    }.show()
+            }
+        }.also { card.addView(it, lp(MATCH, c.dp(52))) }
+        refreshCertImport()
         return card
+    }
+
+    private fun refreshCertImport() {
+        val status = certStatus ?: return
+        val profile = aa.certSet
+        certSeg?.setSelected(listOf("jvc", "hur").indexOf(profile))
+        val imported = AaImportedCerts.has(ctx, profile)
+        val bundled = if (imported) false else try {
+            ctx.assets.open("aa/$profile/cert.pem").close()
+            ctx.assets.open("aa/$profile/key.pem").close()
+            true
+        } catch (_: java.io.IOException) {
+            false
+        }
+        status.setText(when {
+            imported -> R.string.air_cert_local
+            bundled -> R.string.air_cert_bundled
+            else -> R.string.air_cert_missing
+        })
+        certRemove?.visibility = if (imported) View.VISIBLE else View.GONE
     }
 
     // --- приложения для магнитолы ---
