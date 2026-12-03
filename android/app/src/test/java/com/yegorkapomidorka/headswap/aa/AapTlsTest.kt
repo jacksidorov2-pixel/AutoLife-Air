@@ -62,6 +62,25 @@ class AapTlsTest {
         if (tls12) assertTrue(r.detail, r.detail.startsWith("TLSv1.2"))
     }
 
+    @Test
+    fun localSelfTestWithOnlyOneInstalledProfile() {
+        for (set in AapCerts.SETS) {
+            val cert = TestAssets.opener("aa/$set/cert.pem").use { it.readBytes() }
+            val key = TestAssets.opener("aa/$set/key.pem").use { it.readBytes() }
+            val single: (String) -> InputStream = { path ->
+                when (path) {
+                    "aa/$set/cert.pem" -> cert.inputStream()
+                    "aa/$set/key.pem" -> key.inputStream()
+                    else -> throw java.io.FileNotFoundException(path)
+                }
+            }
+            for (tls12 in listOf(false, true)) {
+                val result = AapTlsSelfTest.run(single, set, tls12, peerSet = set)
+                assertTrue(result.detail, result.ok)
+            }
+        }
+    }
+
     @Test fun handshakeJvcAuto() = check("jvc", false)
     @Test fun handshakeHurAuto() = check("hur", false)
     @Test fun handshakeJvcTls12() = check("jvc", true)

@@ -11,4 +11,6 @@
     <string name="air_diagnostic_title">Mazda connected · display test</string>
     <string name="air_diagnostic_video">Test image (not Android Auto)</string>
     <string name="air_diagnostic_banner">Wi-Fi CarLife test · Import HU credentials on phone for Android Auto</string>
+    <string name="air_aa_preflight">Test Android Auto server</string>
+    <string name="air_aa_preflight_note">Disconnect from the car, open Android Auto settings and manually start the head unit server. Then run the real local handshake test. A successful local certificate check alone does not prove Google trusts it.</string>
 </resources>

@@ -285,17 +285,21 @@ class AapTls(creds: AapCredentials, private val serverMode: Boolean = false, tls
 
 /**
  * Самопроверка без сети: полный TLS-handshake клиента (HU, сертификат set) против серверного
- * SSLEngine (сертификат второго набора) в одном процессе, плюс обмен данными в обе стороны.
- * Показывает, принимает ли TLS-стек (Conscrypt на телефоне, JSSE в JVM) сертификат и ключ набора.
+ * SSLEngine (сертификат peerSet, по умолчанию другого набора) в одном процессе, плюс обмен данными в обе стороны.
+ * Проверяет локальную работу TLS-стека (Conscrypt на телефоне, JSSE в JVM), а не доверие Google.
  */
 object AapTlsSelfTest {
     class Result(val set: String, val ok: Boolean, val detail: String)
 
-    fun run(opener: (String) -> InputStream, set: String, tls12Only: Boolean = false): Result {
+    fun run(
+        opener: (String) -> InputStream,
+        set: String,
+        tls12Only: Boolean = false,
+        peerSet: String = AapCerts.SETS.first { it != set },
+    ): Result {
         return try {
             val client = AapTls(AapCerts.load(opener, set), serverMode = false, tls12Only = tls12Only)
-            val serverSet = AapCerts.SETS.first { it != set }
-            val server = AapTls(AapCerts.load(opener, serverSet), serverMode = true, tls12Only = tls12Only)
+            val server = AapTls(AapCerts.load(opener, peerSet), serverMode = true, tls12Only = tls12Only)
             var toServer = client.handshakeStep()
             var rounds = 0
             while (rounds++ < 10) {
@@ -310,7 +314,7 @@ object AapTlsSelfTest {
             check(got.plaintext.contentEquals(msg)) { "данные клиент->сервер не совпали" }
             val back = client.decrypt(server.encrypt(msg))
             check(back.plaintext.contentEquals(msg)) { "данные сервер->клиент не совпали" }
-            Result(set, true, "${client.describe()} клиентский сертификат принят сервером")
+            Result(set, true, "${client.describe()} локальное TLS-рукопожатие OK (не проверка доверия Android Auto)")
         } catch (e: Throwable) {
             Result(set, false, "${e.javaClass.simpleName}: ${e.message}")
         }

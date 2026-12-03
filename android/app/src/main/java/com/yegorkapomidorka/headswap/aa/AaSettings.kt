@@ -341,17 +341,23 @@ object AaCreds {
         "notBefore/notAfter не читаются: ${e.javaClass.simpleName}: ${e.message}"
     }
 
-    /** Самопроверка без сети: in-memory TLS-handshake обоими наборами, результат в лог. */
+    /** Самопроверка каждой доступной пары отдельно; второй набор не нужен. Это не проверка доверия Google. */
     fun selfTest(ctx: Context) {
         val opener = AaImportedCerts.opener(ctx)
         val parts = ArrayList<String>()
         for (set in AapCerts.SETS) {
             try {
                 AppLog.i("AA selftest [$set]: ${describeValidity(AapCerts.load(opener, set))}", true)
+            } catch (_: FileNotFoundException) {
+                AppLog.i("AA selftest [$set]: пара не установлена", true)
+                parts.add("$set=NOT_INSTALLED")
+                continue
             } catch (e: Throwable) {
                 AppLog.i("AA selftest [$set]: сертификат/ключ не загрузились: ${e.javaClass.simpleName}: ${e.message}", true)
+                parts.add("$set=FAIL")
+                continue
             }
-            val r = AapTlsSelfTest.run(opener, set)
+            val r = AapTlsSelfTest.run(opener, set, peerSet = set)
             AppLog.i("AA selftest [$set]: TLS in-memory ${if (r.ok) "OK" else "FAIL"} ${r.detail}", true)
             parts.add("$set=${if (r.ok) "OK" else "FAIL"}")
         }

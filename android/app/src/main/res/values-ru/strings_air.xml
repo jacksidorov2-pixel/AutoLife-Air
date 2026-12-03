@@ -11,4 +11,6 @@
     <string name="air_diagnostic_title">Mazda подключена · проверка экрана</string>
     <string name="air_diagnostic_video">Тестовая заставка (не Android Auto)</string>
     <string name="air_diagnostic_banner">Проверка Wi-Fi CarLife · Для Android Auto импортируйте сертификат ГУ на телефоне</string>
+    <string name="air_aa_preflight">Проверить сервер Android Auto</string>
+    <string name="air_aa_preflight_note">Отключитесь от Mazda, откройте настройки Android Auto и вручную включите сервер головного устройства. Затем выполните проверку реального рукопожатия. Локальная проверка пары не доказывает доверие Google.</string>
 </resources>

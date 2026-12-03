@@ -1650,6 +1650,7 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
         val sets = listOf("jvc", "hur")
         val seg = Segmented(c, sets.map { it.uppercase() }, 16f) {
             aa.certSet = sets[it]
+            AaServerCheck.forgetAuto()
             certSeg?.setSelected(it)
             refreshCertImport()
         }
@@ -1674,6 +1675,13 @@ class SettingsSectionScreen(host: MainActivity, val section: SettingsSection) : 
                     }.show()
             }
         }.also { card.addView(it, lp(MATCH, c.dp(52))) }
+        card.addView(c.text(c.getString(R.string.air_aa_preflight_note), 14f, 400, c.clr(R.color.on2)))
+        card.addView(c.outlineButton(c.getString(R.string.action_open_aa), heightDp = 52).apply {
+            setOnClickListener { Actions.startServerFromUi(c) }
+        }, lp(MATCH, c.dp(52)))
+        card.addView(c.outlineButton(c.getString(R.string.air_aa_preflight), heightDp = 52).apply {
+            setOnClickListener { Actions.checkServer(c) }
+        }, lp(MATCH, c.dp(52)))
         refreshCertImport()
         return card
     }

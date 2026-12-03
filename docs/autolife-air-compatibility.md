@@ -5,10 +5,12 @@
 |---|---|---|
 | 10–11 (29–30) | Bluetooth legacy, геолокация для Wi-Fi Direct | Не проверено |
 | 12–12L (31–32) | BLUETOOTH_CONNECT, FINE + COARSE | Не проверено |
-| 13–16 (33–36) | BLUETOOTH_CONNECT, NEARBY_WIFI_DEVICES, уведомления | Не проверено |
+| 13–16 (33–36) | BLUETOOTH_CONNECT, NEARBY_WIFI_DEVICES, уведомления | Android 16: ручной беспроводной CarLife и диагностическое видео проверены; Android Auto ещё нет |
 | 17 (37) | дополнительно ACCESS_LOCAL_NETWORK | Не проверено |
 
 Целевые семейства: Pixel/AOSP, Samsung One UI, Xiaomi HyperOS, OPPO/Realme, Vivo, Honor, Motorola. Huawei без сервисов Google: режим Android Auto может быть недоступен; Desktop зависит от версии Android и разрешений. Телефоны без Bluetooth Classic и Wi-Fi Direct не поддерживаются. iOS не поддерживается.
+
+Первый полевой тест 0.2.0: Desay SV G6S, CarLife HU protocol 1.0; два ручных подключения за 11–12,3 с до TCP 6/6. ГУ запросила 1280×480, согласован режим 1728×648 30 FPS; 1141 диагностический кадр за 38 с, 0 dropped, 0 overflows, завершение по кнопке пользователя. Автозапуск CDM не подтверждён (presence callback SecurityException). Сеанс Android Auto не начат: отсутствовала разрешённая HU-пара. Проверки управления, звука, долгой стабильности и реальной AA-проекции остаются открыты.
 
 Критерии приёмки на каждой прошивке: выбор спаренной Mazda, разрешения, RFCOMM accept, TARGET_INFO, P2P join, TCP 6/6, CarLife handshake, видео/шайба/тач/аудио/звонки, камера заднего вида и возврат, переподключение после выключения ГУ, отказ при чужом BT/IP, сохранение мобильного интернета, 30 мин стабильной работы, отказы и отзыв разрешений. Проверять только на припаркованном авто.
 

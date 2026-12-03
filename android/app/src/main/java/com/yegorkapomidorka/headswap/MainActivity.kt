@@ -201,6 +201,7 @@ class MainActivity : Activity() {
                     AaPrefs(app).certSet = profile
                     if (AaState.setupError == AaCreds.MISSING_TEXT) AaState.setupError = null
                     AaServerCheck.forgetAuto()
+                    runCatching { AaCreds.selfTest(app) }
                     true
                 } catch (_: Exception) {
                     false // Do not log filenames, content, certificate subject or key material.
